@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' app-media: data:; font-src 'self'; connect-src 'self'">
+<title>Image &amp; Caption Organizer</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <rect x="2.5" y="3.5" width="19" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <circle cx="8" cy="8.5" r="1.6" fill="currentColor"/>
+        <path d="M3 14.5l4.6-4 3.4 2.6 3-3.1 6 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        <rect x="6" y="19.5" width="12" height="2" rx="1" fill="currentColor"/>
+      </svg>
+      <h1>Image &amp; Caption Organizer</h1>
+    </div>
+    <div class="folder-chip" title="Main folder managed by this app">
+      <span id="folderPath" class="folder-path">No folder selected</span>
+      <button id="folderBtn" class="btn ghost" type="button">Change folder</button>
+    </div>
+    <button id="undoBtn" class="btn ghost" type="button" disabled>Undo rename</button>
+  </header>
+
+  <main id="main" class="main">
+    <section class="panel list-panel" id="listPanel" aria-label="Images">
+      <div class="panel-header">
+        <h2>Images</h2>
+        <span id="orderBadge" class="order-badge hidden">Unsaved order</span>
+      </div>
+      <div id="emptyFolder" class="empty-state">
+        <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true" class="empty-icon">
+          <path d="M3.5 6.5a2 2 0 012-2h4l2 2.2h6.5a2 2 0 012 2V17a2 2 0 01-2 2h-13a2 2 0 01-2-2z" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        </svg>
+        <p class="empty-title" id="emptyTitle">No main folder selected</p>
+        <p class="empty-sub" id="emptySub">The app manages a folder containing <strong>Images/</strong> and <strong>Captions/</strong> subfolders.</p>
+        <button id="chooseFolderBtn" class="btn primary" type="button">Choose a folder…</button>
+      </div>
+      <ol id="imageList" class="image-list hidden"></ol>
+      <div id="listFooter" class="list-footer hidden">
+        <button id="applyRenameBtn" class="btn accent" type="button" disabled>Rename to order</button>
+        <span id="applyHint" class="apply-hint"></span>
+      </div>
+    </section>
+
+    <aside class="panel editor-panel" id="editorPanel" aria-label="Caption editor">
+      <div class="editor-header">
+        <div>
+          <h2 id="editorTitle">No image selected</h2>
+          <p id="editorSubtitle" class="editor-subtitle">Select an image to edit its caption</p>
+        </div>
+        <span id="editorBadge" class="badge"></span>
+      </div>
+
+      <div id="editorBody" class="editor-body">
+        <div class="editor-tabs" role="tablist">
+          <button id="tabPreview" class="tab active" type="button" role="tab">Preview</button>
+          <button id="tabRaw" class="tab" type="button" role="tab">HTML source</button>
+        </div>
+        <iframe id="captionPreview" class="caption-preview" sandbox="" title="Caption preview" srcdoc=""></iframe>
+        <textarea id="captionEditor" class="caption-editor hidden" spellcheck="false"></textarea>
+      </div>
+
+      <div id="editorFooter" class="editor-footer">
+        <button id="createBtn" class="btn ghost hidden" type="button">Create caption</button>
+        <button id="saveBtn" class="btn primary" type="button">Save caption</button>
+        <button id="deleteBtn" class="btn danger" type="button">Delete caption</button>
+        <button id="revealBtn" class="btn ghost" type="button">Reveal in Finder</button>
+      </div>
+    </aside>
+  </main>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h2 id="modalTitle">Rename to this order?</h2>
+      <div id="modalBody" class="modal-body"></div>
+      <div class="modal-actions">
+        <button id="modalCancel" class="btn ghost" type="button">Cancel</button>
+        <button id="modalApply" class="btn accent" type="button">Apply rename</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+</div>
+<script src="./node_modules/dompurify/dist/purify.min.js"></script>
+<script src="./renderer.js"></script>
+</body>
+</html>
