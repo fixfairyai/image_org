@@ -348,8 +348,7 @@ html, body {
   min-height: 0;
   width: 100%;
   border: 1px solid var(--border-soft);
-  border-bottom: none;
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  border-radius: var(--radius-sm);
 }
 .caption-preview {
   background: #fff;
@@ -374,7 +373,6 @@ html, body {
   font-size: 12.5px;
   line-height: 1.6;
   padding: 12px;
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   resize: none;
   tab-size: 2;
   user-select: text;
