@@ -23,7 +23,7 @@
       <span id="folderPath" class="folder-path">No folder selected</span>
       <button id="folderBtn" class="btn ghost" type="button">Change folder</button>
     </div>
-    <button id="undoBtn" class="btn ghost" type="button" disabled>Undo rename</button>
+    <button id="undoBtn" class="btn ghost" type="button" disabled>Undo reorder and rename</button>
   </header>
 
   <main id="main" class="main">
@@ -61,7 +61,7 @@
           <button id="tabPreview" class="tab active" type="button" role="tab">Preview</button>
           <button id="tabRaw" class="tab" type="button" role="tab">HTML source</button>
         </div>
-        <iframe id="captionPreview" class="caption-preview" sandbox="" title="Caption preview" srcdoc=""></iframe>
+        <div id="captionPreview" class="caption-preview" aria-label="Caption preview"></div>
         <textarea id="captionEditor" class="caption-editor hidden" spellcheck="false"></textarea>
       </div>
 

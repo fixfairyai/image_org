@@ -346,21 +346,16 @@ async function renderEditor() {
 }
 
 function renderPreview(content) {
-  const iframe = $('#captionPreview');
+  const preview = $('#captionPreview');
   if (!content || !content.trim()) {
-    iframe.srcdoc = '<!doctype html><body style="font-family:inherit;color:#8b98a8;text-align:center;padding:48px 16px;">Empty caption</body>';
+    preview.innerHTML = '<div class="preview-empty">Empty caption</div>';
     return;
   }
   let safe = content;
   try {
     if (window.DOMPurify) safe = window.DOMPurify.sanitize(content, { USE_PROFILES: { html: true } });
   } catch { /* fall back to raw */ }
-  iframe.srcdoc = `<!doctype html><html><head><style>
-    body { margin: 0; padding: 12px; color: #2a3340; background: #ffffff; font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    img { max-width: 100%; }
-    table { border-collapse: collapse; } th, td { border: 1px solid #ddd; padding: 4px 8px; }
-    pre, code { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; }
-  </style></head><body>${safe}</body></html>`;
+  preview.innerHTML = safe;
 }
 
 function setTab(name) {

@@ -331,9 +331,20 @@ html, body {
 }
 .caption-preview {
   background: #fff;
-  padding: 0;
+  color: #2a3340;
+  padding: 12px;
+  overflow-y: auto;
+  font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   display: block;
 }
+.caption-preview p { margin: 0 0 0.65em; }
+.caption-preview p:last-child { margin-bottom: 0; }
+.caption-preview img { max-width: 100%; }
+.caption-preview table { border-collapse: collapse; }
+.caption-preview th, .caption-preview td { border: 1px solid #ddd; padding: 4px 8px; }
+.caption-preview pre, .caption-preview code { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; }
+.caption-preview ul, .caption-preview ol { padding-left: 1.4em; }
+.caption-preview .preview-empty { color: #8b98a8; text-align: center; padding: 48px 16px; }
 .caption-editor {
   background: #0a0e13;
   color: #d6e2f0;
