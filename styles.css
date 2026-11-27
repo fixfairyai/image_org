@@ -115,7 +115,7 @@ html, body {
 .main {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(340px, 42%) 1fr;
+  grid-template-columns: 71fr 29fr;
   gap: 12px;
   padding: 12px 16px 16px;
   min-height: 0;
