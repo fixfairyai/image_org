@@ -27,9 +27,9 @@ MainFolder/
    and a live HTML preview (sandboxed iframe, no scripts). Save writes the file.
 3. **Delete** — delete a caption behind an explicit confirmation dialog. Images are
    never touched.
-4. **Reorder** — drag thumbnail cards vertically in the left list into the desired
-   order (drop indicator line + up/down buttons for accessibility). Nothing is
-   renamed until the user confirms.
+4. **Reorder** — drag thumbnail tiles in the left panel (a tiled grid) into the
+   desired order (drop-target highlight + earlier/later buttons for accessibility).
+   Nothing is renamed until the user confirms.
 
 ### Renaming
 
@@ -62,8 +62,8 @@ MainFolder/
   (path-traversal protected), IPC handlers.
 - `preload.js` — narrow `window.api` bridge (contextIsolation on, nodeIntegration off).
 - `index.html / styles.css / renderer.js` — the UI:
-  - Left: image-card list (thumbnails, filename, caption-status badge) with
-    drag & drop.
+  - Left: image-tile grid (thumbnails, position badge #1…, filename, caption-status
+    badge) with drag & drop reorder.
   - Right: caption editor (textarea + sandboxed live preview) with
     Save / Create / Delete / Reveal-in-Finder actions.
   - Top bar: current main folder + change-folder button, undo-rename button.

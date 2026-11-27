@@ -154,61 +154,52 @@ html, body {
   border: 1px solid rgba(255, 180, 84, 0.35);
 }
 
-/* ---------- image list ---------- */
-.image-list {
+/* ---------- tiled image grid ---------- */
+.image-grid {
   list-style: none;
   margin: 0;
   padding: 10px;
   overflow-y: auto;
   flex: 1;
   min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+  gap: 10px;
+  align-content: start;
   scrollbar-width: thin;
   scrollbar-color: #33404f transparent;
 }
-.image-list::-webkit-scrollbar { width: 8px; }
-.image-list::-webkit-scrollbar-thumb { background: #33404f; border-radius: 4px; }
+.image-grid::-webkit-scrollbar { width: 8px; }
+.image-grid::-webkit-scrollbar-thumb { background: #33404f; border-radius: 4px; }
 
-.image-card {
+.image-tile {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 9px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
   background: var(--surface-2);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
   cursor: grab;
-  position: relative;
-  transition: border-color 0.12s, box-shadow 0.12s, background 0.12s, opacity 0.12s;
+  transition: border-color 0.12s, box-shadow 0.12s, background 0.12s, opacity 0.12s, transform 0.12s;
 }
-.image-card:hover { border-color: #3a4a5e; background: var(--surface-3); }
-.image-card:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
-.image-card.selected {
+.image-tile:hover { border-color: #3a4a5e; background: var(--surface-3); }
+.image-tile:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+.image-tile.selected {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent), 0 4px 18px rgba(79, 140, 255, 0.18);
 }
-.image-card.dragging { opacity: 0.35; cursor: grabbing; }
-.image-card.drop-before::before,
-.image-card.drop-after::after {
-  content: "";
-  position: absolute;
-  left: -6px;
-  right: -6px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--accent-2);
-  box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
-  z-index: 2;
+.image-tile.dragging { opacity: 0.35; cursor: grabbing; }
+.image-tile.drop-target {
+  border-color: var(--accent-2);
+  box-shadow: 0 0 0 2px var(--accent-2), 0 0 14px rgba(56, 189, 248, 0.45);
+  transform: scale(1.02);
 }
-.image-card.drop-before::before { top: -6px; }
-.image-card.drop-after::after { bottom: -6px; }
 
 .thumb-wrap {
-  flex: none;
-  width: 58px;
-  height: 58px;
+  width: 100%;
+  aspect-ratio: 4 / 3;
   border-radius: 6px;
   overflow: hidden;
   background: var(--bg);
@@ -219,16 +210,33 @@ html, body {
 }
 .thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-.card-meta { min-width: 0; flex: 1; }
-.card-name {
+.tile-index {
+  position: absolute;
+  top: 11px;
+  left: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(6, 10, 15, 0.74);
+  border: 1px solid var(--border);
+  color: #cfe0ff;
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  z-index: 1;
+}
+
+.tile-meta { min-width: 0; display: flex; flex-direction: column; gap: 4px; align-items: center; text-align: center; padding: 0 2px 2px; }
+.tile-name {
+  font-family: var(--mono);
+  font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  max-width: 100%;
 }
-.card-meta .badge { margin-top: 3px; }
+.tile-meta .badge { margin-top: 0; }
 
 .badge {
   display: inline-block;
@@ -244,7 +252,21 @@ html, body {
 .badge.info { background: var(--surface-3); color: var(--text-dim); border-color: var(--border); }
 .badge.danger { background: var(--red-soft); color: var(--red); border-color: rgba(255, 107, 107, 0.32); }
 
-.card-controls { display: flex; flex-direction: column; gap: 3px; flex: none; }
+.tile-controls {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  opacity: 0;
+  transition: opacity 0.12s;
+  z-index: 2;
+}
+.image-tile:hover .tile-controls,
+.image-tile:focus-within .tile-controls { opacity: 1; }
+.tile-controls .mini-btn { width: 24px; height: 20px; }
+
 .mini-btn {
   width: 24px;
   height: 22px;

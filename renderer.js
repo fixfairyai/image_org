@@ -82,7 +82,7 @@ async function refresh() {
     if (err && err.message && err.message.includes('No main folder')) {
       state.folder = null;
       renderFolder();
-      renderList();
+      renderGrid();
       return;
     }
     toast(`Scan failed: ${err && err.message ? err.message : err}`, 'error');
@@ -94,12 +94,12 @@ async function refresh() {
   if (!state.order.includes(state.selected)) state.selected = state.order[0] || null;
 
   renderFolder();
-  renderList();
+  renderGrid();
   renderEditor();
   syncUndoButton();
 }
 
-/* ---------- image list ---------- */
+/* ---------- image grid (tiled view) ---------- */
 
 function currentFileOrder() {
   return state.scan ? state.scan.images.map((i) => i.filename) : [];
@@ -109,8 +109,8 @@ function orderChanged() {
   return state.order.join('|') !== currentFileOrder().join('|');
 }
 
-function renderList() {
-  const ul = $('#imageList');
+function renderGrid() {
+  const grid = $('#imageList');
   const empty = $('#emptyFolder');
   const footer = $('#listFooter');
 
@@ -119,7 +119,7 @@ function renderList() {
     $('#emptyTitle').textContent = 'No main folder selected';
     $('#emptySub').innerHTML = 'The app manages a folder containing <strong>Images/</strong> and <strong>Captions/</strong> subfolders.';
     $('#chooseFolderBtn').classList.remove('hidden');
-    ul.classList.add('hidden');
+    grid.classList.add('hidden');
     footer.classList.add('hidden');
     return;
   }
@@ -131,41 +131,42 @@ function renderList() {
     $('#emptySub').innerHTML = `Add image files to the <strong>Images/</strong> subfolder in this folder.<br>Undo is available if a previous rename needs reverting.`;
     $('#chooseFolderBtn').classList.remove('hidden');
     $('#chooseFolderBtn').textContent = 'Choose a different folder…';
-    ul.classList.add('hidden');
+    grid.classList.add('hidden');
     footer.classList.add('hidden');
     return;
   }
 
   empty.classList.add('hidden');
-  ul.classList.remove('hidden');
+  grid.classList.remove('hidden');
   footer.classList.remove('hidden');
   $('#chooseFolderBtn').classList.add('hidden');
 
-  ul.innerHTML = '';
+  grid.innerHTML = '';
   state.order.forEach((filename, idx) => {
     const info = state.scan.images.find((i) => i.filename === filename);
     if (!info) return;
     const li = document.createElement('li');
-    li.className = 'image-card' + (filename === state.selected ? ' selected' : '');
+    li.className = 'image-tile' + (filename === state.selected ? ' selected' : '');
     li.draggable = true;
     li.tabIndex = 0;
     li.dataset.filename = filename;
     li.dataset.index = idx;
     li.innerHTML = `
       <div class="thumb-wrap"><img class="thumb" src="app-media://images/${encodeURIComponent(filename)}" alt="${escapeHtml(filename)}" draggable="false" loading="lazy"></div>
-      <div class="card-meta">
-        <div class="card-name" title="${escapeHtml(filename)}">${escapeHtml(filename)}</div>
+      <div class="tile-index" title="Position ${idx + 1} in the reorder queue">#${idx + 1}</div>
+      <div class="tile-meta">
+        <div class="tile-name" title="${escapeHtml(filename)}">${escapeHtml(filename)}</div>
         <span class="badge ${info.hasCaption ? 'ok' : 'warn'}">${info.hasCaption ? 'caption ✓' : 'no caption'}</span>
       </div>
-      <div class="card-controls">
-        <button class="mini-btn" data-act="up" title="Move up" type="button" ${idx === 0 ? 'disabled' : ''}>&#8593;</button>
-        <button class="mini-btn" data-act="down" title="Move down" type="button" ${idx === state.order.length - 1 ? 'disabled' : ''}>&#8595;</button>
+      <div class="tile-controls">
+        <button class="mini-btn" data-act="up" title="Move earlier" type="button" ${idx === 0 ? 'disabled' : ''}>&#8593;</button>
+        <button class="mini-btn" data-act="down" title="Move later" type="button" ${idx === state.order.length - 1 ? 'disabled' : ''}>&#8595;</button>
       </div>
     `;
     li.querySelector('.thumb').addEventListener('error', () => {
       console.error('image failed to load:', filename);
     });
-    ul.appendChild(li);
+    grid.appendChild(li);
   });
 
   syncApplyButton();
@@ -185,13 +186,11 @@ function syncUndoButton() {
 /* ---------- drag & drop ---------- */
 
 function clearDropIndicators() {
-  document.querySelectorAll('.image-card.drop-before, .image-card.drop-after').forEach((c) => {
-    c.classList.remove('drop-before', 'drop-after');
-  });
+  document.querySelectorAll('.image-tile.drop-target').forEach((c) => c.classList.remove('drop-target'));
 }
 
 function clearDraggingState() {
-  const dragged = document.querySelector('.image-card.dragging');
+  const dragged = document.querySelector('.image-tile.dragging');
   if (dragged) dragged.classList.remove('dragging');
 }
 
@@ -204,87 +203,97 @@ function commitDrop(targetIndex) {
   state.draggedFilename = null;
   clearDropIndicators();
   clearDraggingState();
-  renderList();
+  renderGrid();
 }
 
-function attachListEvents() {
-  const ul = $('#imageList');
+// Returns the target index (in the current full order, dragged item included)
+// where the dragged tile should be inserted for the given pointer position.
+function insertionIndexAt(e) {
+  const tiles = Array.from($('#imageList').querySelectorAll('.image-tile'));
+  for (const li of tiles) {
+    if (li.dataset.filename === state.draggedFilename) continue;
+    const r = li.getBoundingClientRect();
+    if (e.clientY < r.top) return Number(li.dataset.index);
+    if (e.clientY < r.bottom && e.clientX < r.left + r.width / 2) return Number(li.dataset.index);
+  }
+  return state.order.length;
+}
 
-  ul.addEventListener('click', (e) => {
+function highlightDropTarget(targetIndex) {
+  clearDropIndicators();
+  const grid = $('#imageList');
+  if (targetIndex >= state.order.length) {
+    const tiles = grid.querySelectorAll('.image-tile:not(.dragging)');
+    const last = tiles[tiles.length - 1];
+    if (last) last.classList.add('drop-target');
+    return;
+  }
+  const tile = grid.querySelector(`.image-tile[data-index="${targetIndex}"]`);
+  if (tile && tile.dataset.filename !== state.draggedFilename) tile.classList.add('drop-target');
+}
+
+function attachGridEvents() {
+  const grid = $('#imageList');
+
+  grid.addEventListener('click', (e) => {
     const btn = e.target.closest('.mini-btn');
-    const card = e.target.closest('.image-card');
-    if (btn && card) {
+    const tile = e.target.closest('.image-tile');
+    if (btn && tile) {
       e.stopPropagation();
-      const idx = state.order.indexOf(card.dataset.filename);
+      const idx = state.order.indexOf(tile.dataset.filename);
       if (btn.dataset.act === 'up' && idx > 0) {
         const tmp = state.order[idx];
         state.order[idx] = state.order[idx - 1];
         state.order[idx - 1] = tmp;
-        renderList();
+        renderGrid();
       } else if (btn.dataset.act === 'down' && idx < state.order.length - 1) {
         const tmp = state.order[idx];
         state.order[idx] = state.order[idx + 1];
         state.order[idx + 1] = tmp;
-        renderList();
+        renderGrid();
       }
       return;
     }
-    if (card) selectImage(card.dataset.filename);
+    if (tile) selectImage(tile.dataset.filename);
   });
 
-  ul.addEventListener('keydown', (e) => {
-    const card = e.target.closest('.image-card');
-    if (!card) return;
+  grid.addEventListener('keydown', (e) => {
+    if (e.target.closest('.tile-controls')) return;
+    const tile = e.target.closest('.image-tile');
+    if (!tile) return;
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      selectImage(card.dataset.filename);
+      selectImage(tile.dataset.filename);
     }
   });
 
-  ul.addEventListener('dragstart', (e) => {
-    const card = e.target.closest('.image-card');
-    if (!card) return;
-    state.draggedFilename = card.dataset.filename;
-    card.classList.add('dragging');
+  grid.addEventListener('dragstart', (e) => {
+    const tile = e.target.closest('.image-tile');
+    if (!tile) return;
+    state.draggedFilename = tile.dataset.filename;
+    tile.classList.add('dragging');
     e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', card.dataset.filename);
+    e.dataTransfer.setData('text/plain', tile.dataset.filename);
   });
 
-  ul.addEventListener('dragover', (e) => {
+  grid.addEventListener('dragover', (e) => {
     if (!state.draggedFilename) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
-    clearDropIndicators();
-    const card = e.target.closest('.image-card');
-    if (card) {
-      const rect = card.getBoundingClientRect();
-      card.classList.add(e.clientY < rect.top + rect.height / 2 ? 'drop-before' : 'drop-after');
-    } else {
-      const last = ul.querySelector('.image-card:last-child');
-      if (last) last.classList.add('drop-after');
-    }
+    highlightDropTarget(insertionIndexAt(e));
   });
 
-  ul.addEventListener('dragleave', (e) => {
-    if (!ul.contains(e.relatedTarget)) clearDropIndicators();
+  grid.addEventListener('dragleave', (e) => {
+    if (!grid.contains(e.relatedTarget)) clearDropIndicators();
   });
 
-  ul.addEventListener('drop', (e) => {
+  grid.addEventListener('drop', (e) => {
     e.preventDefault();
     if (!state.draggedFilename) return;
-    const card = e.target.closest('.image-card');
-    let targetIndex;
-    if (card) {
-      const rect = card.getBoundingClientRect();
-      const before = e.clientY < rect.top + rect.height / 2;
-      targetIndex = before ? Number(card.dataset.index) : Number(card.dataset.index) + 1;
-    } else {
-      targetIndex = state.order.length;
-    }
-    commitDrop(targetIndex);
+    commitDrop(insertionIndexAt(e));
   });
 
-  ul.addEventListener('dragend', () => {
+  grid.addEventListener('dragend', () => {
     clearDropIndicators();
     clearDraggingState();
     state.draggedFilename = null;
@@ -296,7 +305,7 @@ function attachListEvents() {
 function selectImage(filename) {
   if (state.selected === filename) return;
   state.selected = filename;
-  renderList();
+  renderGrid();
   renderEditor();
 }
 
@@ -557,7 +566,7 @@ function wireEvents() {
   $('#deleteBtn').addEventListener('click', deleteCaption);
   $('#revealBtn').addEventListener('click', revealFile);
 
-  attachListEvents();
+  attachGridEvents();
 }
 
 /* ---------- boot ---------- */
@@ -573,7 +582,7 @@ async function init() {
   }
   renderFolder();
   if (!state.folder) {
-    renderList();
+    renderGrid();
     return;
   }
   await refresh();
