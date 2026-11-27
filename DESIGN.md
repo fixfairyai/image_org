@@ -65,7 +65,8 @@ MainFolder/
   - Left: image-tile grid (thumbnails, position badge #1…, filename, caption-status
     badge) with drag & drop reorder.
   - Right: caption editor (textarea + sandboxed live preview) with
-    Save / Create / Delete / Reveal-in-Finder actions.
+    Save / Create / Delete / Reveal-in-Finder actions, then the selected image in a
+    larger view below the actions.
   - Top bar: current main folder + change-folder button, undo-rename button.
 - `test/` — headless test: builds a temp main folder and verifies
   scan → create → edit → delete → reorder → undo.

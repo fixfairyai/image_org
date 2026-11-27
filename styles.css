@@ -321,11 +321,11 @@ html, body {
 .editor-header .badge { margin-left: auto; flex: none; }
 
 .editor-body {
-  flex: 1;
+  flex: 0 0 26%;
+  min-height: 160px;
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  padding: 12px 16px 0;
+  padding: 12px 16px 10px;
 }
 .editor-tabs { display: flex; gap: 4px; margin-bottom: 10px; }
 .tab {
@@ -387,6 +387,26 @@ html, body {
   padding: 12px 16px;
   border-top: 1px solid var(--border-soft);
   background: #10161e;
+}
+
+/* ---------- large image preview (below the editor actions) ---------- */
+.image-preview {
+  flex: 1;
+  min-height: 130px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 10px;
+  background: #090d12;
+  border-top: 1px solid var(--border-soft);
+}
+.image-preview img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
 }
 
 /* ---------- modal ---------- */

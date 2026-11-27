@@ -328,6 +328,7 @@ async function renderEditor() {
     badge.className = 'badge';
     $('#editorBody').classList.add('hidden');
     footer.classList.add('hidden');
+    $('#imagePreview').classList.add('hidden');
     return;
   }
 
@@ -338,6 +339,14 @@ async function renderEditor() {
   badge.className = 'badge ' + (info.hasCaption ? 'ok' : 'warn');
   $('#editorBody').classList.remove('hidden');
   footer.classList.remove('hidden');
+
+  // large image view at the bottom of the panel
+  const previewWrap = $('#imagePreview');
+  const previewImg = $('#imagePreviewImg');
+  previewWrap.classList.remove('hidden');
+  previewImg.src = `app-media://images/${encodeURIComponent(info.filename)}`;
+  previewImg.alt = info.filename;
+
   createBtn.classList.toggle('hidden', info.hasCaption);
   deleteBtn.classList.toggle('hidden', !info.hasCaption);
   $('#saveBtn').textContent = info.hasCaption ? 'Save caption' : 'Save & create';
@@ -565,6 +574,10 @@ function wireEvents() {
   $('#createBtn').addEventListener('click', createCaption);
   $('#deleteBtn').addEventListener('click', deleteCaption);
   $('#revealBtn').addEventListener('click', revealFile);
+
+  $('#imagePreviewImg').addEventListener('error', () => {
+    console.error('image preview failed to load:', $('#imagePreviewImg').alt || '(unknown)');
+  });
 
   attachGridEvents();
 }
