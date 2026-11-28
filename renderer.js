@@ -16,6 +16,7 @@ const state = {
   draggedFilename: null,
   modalResolver: null,  // resolve fn for the open modal
   tab: 'preview',    // 'preview' | 'raw'
+  mediaVersion: 0,   // bumped on refresh so renamed images bypass the cache
 };
 
 /* ---------- tiny helpers ---------- */
@@ -31,6 +32,13 @@ function escapeHtml(s) {
 function fileStem(filename) {
   const dot = filename.lastIndexOf('.');
   return dot > 0 ? filename.slice(0, dot) : filename;
+}
+
+// A filename can point at different bytes after a rename (e.g. 02.jpg is
+// replaced by the image that used to be 03.jpg). Cache-bust the media URL so
+// the grid never shows the thumbnail that was cached for the old file.
+function mediaUrl(filename) {
+  return `app-media://images/${encodeURIComponent(filename)}?v=${state.mediaVersion}`;
 }
 
 function currentCaptionFilename() {
@@ -90,6 +98,7 @@ async function refresh() {
   }
 
   state.scan = scan;
+  state.mediaVersion += 1;
   state.order = scan.images.map((i) => i.filename);
   if (!state.order.includes(state.selected)) state.selected = state.order[0] || null;
 
@@ -152,7 +161,7 @@ function renderGrid() {
     li.dataset.filename = filename;
     li.dataset.index = idx;
     li.innerHTML = `
-      <div class="thumb-wrap"><img class="thumb" src="app-media://images/${encodeURIComponent(filename)}" alt="${escapeHtml(filename)}" draggable="false" loading="lazy"></div>
+      <div class="thumb-wrap"><img class="thumb" src="${mediaUrl(filename)}" alt="${escapeHtml(filename)}" draggable="false" loading="lazy"></div>
       <div class="tile-index" title="Position ${idx + 1} in the reorder queue">#${idx + 1}</div>
       <div class="tile-meta">
         <div class="tile-name" title="${escapeHtml(filename)}">${escapeHtml(filename)}</div>
@@ -344,7 +353,7 @@ async function renderEditor() {
   const previewWrap = $('#imagePreview');
   const previewImg = $('#imagePreviewImg');
   previewWrap.classList.remove('hidden');
-  previewImg.src = `app-media://images/${encodeURIComponent(info.filename)}`;
+  previewImg.src = mediaUrl(info.filename);
   previewImg.alt = info.filename;
 
   createBtn.classList.toggle('hidden', info.hasCaption);
@@ -526,6 +535,11 @@ async function confirmRename() {
     }
     const res = await bridge.renameApply(state.order);
     if (res.applied) {
+      // Keep the selected image pointed at the right file after the rename
+      if (state.selected) {
+        const pair = (res.pairs || []).find((p) => p.imageFrom === state.selected);
+        if (pair && pair.imageTo) state.selected = pair.imageTo;
+      }
       toast('Renamed ✅ — new order applied', 'success');
     } else {
       toast('Nothing to rename', 'info');
@@ -541,6 +555,11 @@ async function undoRename() {
   $('#undoBtn').disabled = true;
   try {
     const result = await bridge.renameUndo();
+    if (result.undone && state.selected) {
+      // Images moved back to their pre-rename names — follow the selected image
+      const pair = (result.pairs || []).find((p) => p.imageTo === state.selected);
+      if (pair && pair.imageFrom) state.selected = pair.imageFrom;
+    }
     toast(`Undo complete — restored ${result.count} file${result.count === 1 ? '' : 's'}`, 'success');
     await refresh();
   } catch (err) {

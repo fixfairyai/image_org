@@ -57,11 +57,9 @@ function requireFolder() {
 
 function registerMediaProtocol() {
   protocol.handle('app-media', (request) => {
-    const raw = request.url;
-    const rest = raw.replace(/^app-media:\/\//i, '');
-    const segments = rest.split('/');
-    const kind = segments.shift();
-    const filename = decodeURIComponent(segments.join('/'));
+    const parsed = new URL(request.url);
+    const kind = parsed.hostname;
+    const filename = decodeURIComponent(parsed.pathname.replace(/^\//, ''));
 
     const fail = () => new Response('Not found', { status: 404 });
     if (kind !== 'images') return fail();
@@ -77,7 +75,7 @@ function registerMediaProtocol() {
     const mime = MIME_BY_EXT[path.extname(filename).toLowerCase()] || 'application/octet-stream';
     const data = fs.readFileSync(full);
     return new Response(new Uint8Array(data), {
-      headers: { 'Content-Type': mime, 'Cache-Control': 'no-cache' },
+      headers: { 'Content-Type': mime, 'Cache-Control': 'no-store' },
     });
   });
 }
@@ -191,7 +189,7 @@ function registerIpcHandlers() {
   ipcMain.handle('rename:undo', () => {
     requireFolder();
     const result = organizer.undoRename(currentMainDir, currentMainDir);
-    return { ok: true, undone: result.undone, count: result.count };
+    return { ok: true, undone: result.undone, count: result.count, pairs: result.pairs || [] };
   });
 
   ipcMain.handle('file:reveal', (_event, payload) => {
